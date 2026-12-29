@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dashboard 02: Volcano</title>
+<meta name="claude:search" content="Dashboard on a catalogue of large volcanic eruptions, for a data science textbook chapter on extreme values. Readers choose a period on a timeline, compare histograms and quantile plots of eruption magnitude, and look at the waiting time between large eruptions. White page with a dark petrol header, teal and dark red marks. Also called a volcanic eruption timeline explorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5c5c5c,#a8a8a8);--rule:light-dark(#dcdfe3,#3a3d42);--soft:light-dark(#edf3f4,#22282f);--a:light-dark(#1f7a8c,#3a9bb0);--b:light-dark(#c8642b,#d9763c);--key:light-dark(#16323b,#8fd0dc);--on:light-dark(#fff,#10202f);--hot:light-dark(#8c1515,#ff8f88);--ok:light-dark(#00700f,#4fce62);--no:light-dark(#b3261e,#ff8f88)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#16323b;color:#fff}
+header>div,section{max-width:1160px;margin:auto;padding:28px max(4vw,16px)}
+header small{display:block;font-size:15px;color:#b9d7dd;margin-bottom:6px}
+section{border-top:1px solid var(--rule);padding-block:36px}
+main>section:first-child{border:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:800}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}header p{margin:0}
+.two,.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px;margin-top:16px}
+.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cap{color:var(--mut);font-size:14px;margin:6px 0 0}
+svg{display:block;width:100%;height:320px;overflow:visible}.three svg{height:270px}
+svg text{fill:var(--mut);font:13px Inter,system-ui,sans-serif}svg text.v{fill:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin-top:12px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px}
+.seg input:checked+span{background:var(--key);color:var(--on);border-color:var(--key);font-weight:600}
+.seg input:focus-visible+span,button:focus-visible,input[type=range]:focus-visible,summary:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px 32px;margin:16px 0}.ctl>.sl{flex:1 1 260px;max-width:520px}
+.sl label{font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--key);margin:0;display:block}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--key);background:none;color:var(--key);cursor:pointer}
+.read{background:var(--soft);border-radius:10px;padding:14px 18px;margin-top:16px}.read p:last-child{margin:0}
+.big{font-size:20px;font-weight:600;line-height:1.35}
+.stick{position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--rule)}
+.stick>div{max-width:1160px;margin:auto;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 32px;align-items:center}
+.stick .sl{flex:1 1 280px}.stick legend{display:none}
+.q{border:0;margin:0 0 28px}.q legend{font-size:18px;max-width:66ch}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:44px;cursor:pointer;max-width:70ch}.opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--key)}
+.ans{margin-top:6px}.ok b{color:var(--ok)}.no b{color:var(--no)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 18px 6px 0;text-align:right;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;display:none;z-index:9;max-width:260px}
+a{color:var(--key)}
+@media(max-width:600px){table{font-size:14px}td,th{padding-right:10px}.stick{position:static}}
+</style></head><body>
+<header><div><small>Data Science for the Geosciences · Dashboard 02 · Section 1.2.2</small><h1>Volcano</h1><p>This catalogue holds 280 large volcanic eruptions of the last 2,000 years. How big are they, how often do they happen, and can you trust the record?</p></div></header>
+<main>
+<section><h2>See 2,000 years of eruptions</h2>
+<p>Each point is one eruption. The magnitude is the base-10 logarithm of the erupted mass in kilograms, minus 7. One step up means ten times more mass. The catalogue starts at magnitude 3.8.</p>
+<div class="ctl"><fieldset><legend>Period</legend><div class="seg" id="from"></div></fieldset><div class="sl"><label for="u">Show magnitude <output id="uv"></output> and larger</label><input type="range" id="u" min="3.8" max="7" step="0.1"></div></div>
+<svg id="time" style="height:340px" role="img" aria-label="Eruption magnitude against year"></svg>
+<h3 style="margin-top:24px">Eruptions per century</h3><svg id="cent" style="height:220px" role="img" aria-label="Number of eruptions per century"></svg>
+<div class="read"><p class="big" id="tres" aria-live="polite"></p></div>
+<p style="margin-top:14px">Try this: raise the magnitude to 6. Does the number of eruptions still seem to jump after 1500? What does that say about the early record?</p>
+</section>
+<section><h2>Look at the magnitudes</h2>
+<p>These plots use the period you chose above, with all magnitudes from 3.8.</p>
+<div class="two"><div><h3>Histogram</h3><svg id="hist" role="img" aria-label="Histogram of eruption magnitudes"></svg><div class="ctl"><fieldset><legend>Magnitude scale</legend><div class="seg" id="log"></div></fieldset></div></div>
+<div><h3 id="qt">Quantile plot</h3><svg id="qq" role="img" aria-label="Quantile plot of eruption magnitudes against a model"></svg><div class="ctl"><fieldset><legend>Model</legend><div class="seg" id="mod"></div></fieldset></div></div></div>
+<div class="scroll"><table id="stat"></table></div>
+<p class="cap">Magnitudes are rounded to 0.1, so many are equal. The quantile plot shows one point per value: the stronger the color, the more eruptions share it.</p>
+</section>
+<section><h2>Wait for the next one</h2>
+<p>Unlike diamonds, eruptions have a date. Choose a magnitude and look at the time between one eruption and the next, from 1750 on.</p>
+<div class="ctl"><div class="sl"><label for="w">Magnitude <output id="wv"></output> and larger</label><input type="range" id="w" min="4" max="6.4" step="0.1"></div></div>
+<svg id="gap" style="height:150px" role="img" aria-label="Dates of the eruptions above the chosen magnitude since 1750"></svg>
+<div class="read"><p class="big" id="gres" aria-live="polite"></p></div>
+<p style="margin-top:14px">Are the eruptions evenly spaced? Now try magnitude 6: the five eruptions look almost regular, but five dates are too few to trust a pattern. Remember this when you read about a “50-year eruption” in Section 1.6.</p>
+</section>
+<section><h2>Check yourself</h2><div id="quiz"></div></section>
+<section><p class="cap">Data: the catalogue in <a href="https://github.com/lijingwang/DataScienceForGeosciences/tree/main/Ch1_EVS">the Data Science for the Geosciences repository</a>, used in <a href="https://doi.org/10.1029/2009JB006554">Deligne and others (2010)</a>. It ends in 1991.</p></section>
+</main>
+<div id="tip"></div>
+<script>{
+// Shared code of the book dashboards: small helpers, statistics, plots, controls, quiz.
+const $=i=>document.getElementById(i);
+const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-(?=[0.]*$)/,'').replace('-','−'):'∞';
+const int=v=>f(v,0);
+const pct=(v,d=1)=>f(100*v,d)+'%';
+
+/* ---------- statistics ---------- */
+const sum=v=>v.reduce((s,a)=>s+a,0),mean=v=>sum(v)/v.length;
+const variance=v=>{const m=mean(v);return mean(v.map(a=>(a-m)**2))};
+// quantile at rank p(n+1) of an ascending array, linear in between
+const quant=(x,p)=>{const h=Math.min(x.length,Math.max(1,p*(x.length+1))),i=Math.floor(h);return x[i-1]+(h-i)*((x[i]??x[i-1])-x[i-1])};
+// inverse of the standard normal distribution (Acklam)
+const pn=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416],h=(k,q)=>k.reduce((s,z)=>s*q+z,0);
+ if(p<.02425){const q=Math.sqrt(-2*Math.log(p));return h(c,q)/(h(d,q)*q+1)}if(p>.97575)return -pn(1-p);const q=p-.5,r=q*q;return h(a,r)*q/(h(b,r)*r+1)};
+// upper tail of the standard normal distribution (Numerical Recipes erfc)
+const nsf=z=>{const x=Math.abs(z)/Math.SQRT2,t=1/(1+.5*x),k=[.17087277,-.82215223,1.48851587,-1.13520398,.27886807,-.18628806,.09678418,.37409196,1.00002368,-1.26551223];
+ const e=t*Math.exp(-x*x+k.reduce((s,c)=>s*t+c,0));return z>=0?e/2:1-e/2};
+// least-squares line y = i + s x
+const fitLine=P=>{const mx=mean(P.map(q=>q[0])),my=mean(P.map(q=>q[1]));let a=0,b=0;for(const[x,y]of P){a+=(x-mx)*(y-my);b+=(x-mx)**2}return{s:a/b,i:my-a/b*mx}};
+// least-squares slope of a line forced through the point x0,y0
+const slopeAt=(P,x0,y0)=>{let a=0,b=0;for(const[x,y]of P){a+=(x-x0)*(y-y0);b+=(x-x0)**2}return b?a/b:NaN};
+// generalized Pareto distribution for the excess y over a threshold: P(Y > y)
+const gpdSf=(y,xi,sg)=>{if(Math.abs(xi)<1e-6)return Math.exp(-y/sg);const t=1+xi*y/sg;return t<=0?0:t**(-1/xi)};
+const gpdPdf=(y,xi,sg)=>{if(Math.abs(xi)<1e-6)return Math.exp(-y/sg)/sg;const t=1+xi*y/sg;return t<=0?0:t**(-1/xi-1)/sg};
+const gpdLik=(y,xi,sg)=>{let s=0;for(const v of y){const p=gpdPdf(v,xi,sg);if(!(p>0))return -Infinity;s+=Math.log(p)}return s};
+// maximum of a function of one variable: grid first, then golden section
+const maxOf=(g,lo,hi,n=80)=>{let b=lo,bv=-Infinity;const st=(hi-lo)/n;for(let i=0;i<=n;i++){const x=lo+i*st,v=g(x);if(v>bv){bv=v;b=x}}let a=Math.max(lo,b-st),c=Math.min(hi,b+st);const r=.618034;for(let k=0;k<40;k++){const u=c-r*(c-a),w=a+r*(c-a);g(u)>g(w)?c=w:a=u}return(a+c)/2};
+// best sigma for a given xi, by maximum likelihood (search on log sigma)
+const gpdSigma=(y,xi)=>{const m=mean(y),mx=Math.max(...y),lo=xi<0?Math.max(Math.log(m)-4,Math.log(-xi*mx*1.0000001)):Math.log(m)-4;return Math.exp(maxOf(l=>gpdLik(y,xi,Math.exp(l)),lo,Math.log(m)+3))};
+// both parameters by maximum likelihood; xi is kept between -0.95 and 1.5
+const gpdFit=y=>{const xi=maxOf(x=>gpdLik(y,x,gpdSigma(y,x)),-.95,1.5,24);return{xi,sg:gpdSigma(y,xi)}};
+// repeatable random numbers
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const histo=(v,lo,hi,n)=>{const c=Array(n).fill(0),w=(hi-lo)/n;for(const x of v){const i=Math.floor((x-lo)/w+1e-9);if(i>=0&&i<n)c[i]++;else if(x===hi)c[n-1]++}return c};
+
+/* ---------- plots ---------- */
+const nice=(a,b,n)=>{const r=(b-a)/n,k=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(q=>q*k>=r*.999)*k,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(8));return o};
+const near=new Map;
+// o: x,y ranges; xl,yl labels; xt,yt ticks; txf,tyf tick text; body(X,Y,box) returns SVG; pts [x,y,tooltip]
+function plot(svg,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const l=o.l||54,b=46,r=10,X=v=>l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-l-r),Y=v=>H-b-(v-o.y[0])/(o.y[1]-o.y[0])*(H-b-10);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const t=v=>(Math.abs(v)>=1000?int(v):String(v)).replace('-','−'),inR=r=>v=>v>=r[0]-1e-9&&v<=r[1]+1e-9,xt=(o.xt||nice(...o.x,Math.min(7,W/75))).filter(inR(o.x)),yt=(o.yt||nice(...o.y,6)).filter(inR(o.y)),id='c'+svg.id;
+ let h=yt.map(v=>`<path d="M${l} ${Y(v)}H${W-r}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${(o.tyf||t)(v)}</text>`).join('')+xt.map(v=>`<text x="${X(v)}" y="${H-b+18}" text-anchor="middle">${(o.txf||t)(v)}</text>`).join('');
+ h+=`<text x="${(l+W-r)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><text transform="translate(13 ${(H-b)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+ h+=`<clipPath id="${id}"><rect x="${l}" y="0" width="${W-l-r+6}" height="${H-b+1}"/></clipPath><g clip-path="url(#${id})">${o.body(X,Y,{l,r:W-r,t:8,b:H-b})}</g>`+(o.over?o.over(X,Y,{l,r:W-r,t:8,b:H-b}):'');
+ svg.innerHTML=h;near.set(svg,(o.pts||[]).map(p=>[X(p[0]),Y(p[1]),p[2]]))}
+const dots=(P,X,Y,c,w=6,op=1)=>`<path d="${P.map(p=>`M${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}h0`).join('')}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${op}" fill="none"/>`;
+const path=(P,X,Y,c,w=2.5,dash='')=>`<path d="${P.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('')}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linejoin="round" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+const area=(U,L,X,Y,c,op=.18)=>`<path d="${[...U,...[...L].reverse()].map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('')}Z" fill="${c}" fill-opacity="${op}"/>`;
+const vline=(v,X,B,c='var(--hot)',dash='6 4')=>`<path d="M${X(v)} ${B.t}V${B.b}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
+const hline=(v,Y,B,c='var(--hot)',dash='6 4')=>`<path d="M${B.l} ${Y(v)}H${B.r}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
+const bars=(c,lo,w,X,Y,B,col)=>c.map((v,i)=>v?`<rect x="${(X(lo+i*w)+1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1,X(lo+w)-X(lo)-2).toFixed(1)}" height="${(B.b-Y(v)).toFixed(1)}" fill="${typeof col=='function'?col(i):col}"/>`:'').join('');
+const label=(x,y,t,a='start')=>`<text class="v" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+const pad=(v,k=.05)=>{const a=Math.min(...v),b=Math.max(...v),d=(b-a)*k||1;return[a-d,b+d]};
+const topOf=c=>Math.max(...c)*1.08||1;
+
+/* ---------- controls ---------- */
+// S holds the choices of the reader; a page lists its own defaults
+const seg=(id,k,L,run)=>{$(id).innerHTML=L.map((t,i)=>{const[v,n]=Array.isArray(t)?t:[i,t];return`<label><input type="radio" name="${id}" id="${id}${i}" value="${v}" ${S[k]==v?'checked':''}><span>${n}</span></label>`}).join('');$(id).onchange=e=>{S[k]=+e.target.value;run()}};
+const range=(id,k,run)=>{$(id).value=S[k];$(id).addEventListener('input',e=>{S[k]=+e.target.value;run()})};
+const rows=(id,head,body)=>{$(id).innerHTML=`<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`+body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')};
+// quiz: [question, [options], index of the right one, [why for each option]]
+const quiz=Q=>{S.ans=S.ans||{};$('quiz').innerHTML=Q.map(([q,o],i)=>`<fieldset class="q"><legend>${q}</legend>${o.map((t,j)=>`<label class="opt"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}"><span>${t}</span></label>`).join('')}<div class="ans" id="a${i}" aria-live="polite"></div></fieldset>`).join('');
+ const show=i=>{const j=S.ans[i];if(j==null)return;const ok=j==Q[i][2];$(`q${i}o${j}`).checked=true;$('a'+i).className='ans '+(ok?'ok':'no');$('a'+i).innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${Q[i][3][j]}`};
+ Q.forEach((q,i)=>{document.getElementsByName('q'+i).forEach(e=>e.addEventListener('change',()=>{S.ans[i]=+e.value;show(i)}));show(i)})};
+const start=draw=>{const tip=$('tip');
+ document.addEventListener('pointermove',e=>{const s=e.target.closest?.('svg'),L=s&&near.get(s);if(!L){tip.style.display='none';return}const r=s.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=30**2,t='';for(const p of L){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<b){b=d;t=p[2]}}tip.style.display=t?'block':'none';if(t){tip.textContent=t;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,e.clientX+12))+'px';tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-10)+'px'}});
+ draw();const ro=new ResizeObserver(draw);ro.observe(document.querySelector('main'))};
+
+const S=Object.assign({"from": 0, "u": 3.8, "log": 0, "mod": 1, "w": 5.5},window.claude?.hot?.data||{});
+window.claude?.hot?.snapshot?.(()=>S);
+const V=[[5.4,1991,"0812","Hudson (Chile-S)"],[5.8,1991,"0615","Pinatubo, Mt. (Luzon)"],[4.3,1990,"1114","Unzen"],[3.8,1990,"0210","Kelut (Java)"],[3.8,1986,"1118","Chikurachki-Tatatinov"],[3.8,1986,"0327","Augustine (Alaska)"],[4.0,1983,"0723","Colo (Sulawesi)"],[4.4,1982,"0517","Galunggung (Java)"],[4.8,1982,"0403","Chichon, El (Mexico)"],[4.7,1982,"0328","Chichon, El (Mexico)"],[4.6,1981,"0515","Pagan, Mt. (Mariana Is)"],[4.6,1981,"0430","Alaid"],[4.8,1980,"0518","St. Helens, Mt. (Washington)"],[3.9,1977,"0807","Toya Usu"],[4.5,1976,"0122","Augustine (Alaska)"],[5.4,1975,"0706","Tolbachik"],[4.1,1974,"1010","Fuego (Guatemala)"],[4.0,1973,"0714","Chachadake"],[4.1,1973,"0714","Tiatia"],[3.8,1968,"0611","Fernandina"],[4.0,1966,"0812","Awu (Sangihe Is)"],[3.8,1966,"0426","Kelut (Java)"],[3.8,1965,"0928","Taal (Luzon)"],[4.7,1964,"1112","Sheveluch"],[4.8,1963,"0317","Agung (Lesser Sunda Is)"],[5.3,1956,"0330","Bezymianny"],[4.6,1955,"1013","Aira Sakurajima"],[4.4,1955,"0727","Carran-Los Venados (Chile-C)"],[4.0,1953,"0709","Spurr (Alaska)"],[4.0,1952,"0229","Bagna (Bougainville)"],[4.0,1951,"0121","Lamington (New Guinea)"],[4.7,1951,"","Ambrym (Vanuatu)"],[5.2,1947,"0329","Hekla"],[4.0,1946,"1109","Sarychev Peak"],[4.3,1946,"","Aira Sakurajima"],[4.3,1945,"0225","Avachinsky"],[4.6,1945,"0101","Kliuchevskoi"],[4.2,1944,"0623","Toya Usu"],[5.4,1943,"0220","Michoacan Field (Mexico)"],[4.3,1939,"0818","I. Torishima"],[4.3,1937,"0529","Rabaul (New Britain)"],[4.0,1933,"1224","Kuchinoerabu"],[4.1,1933,"0710","Suoh (Sumatra)"],[5.8,1932,"0410","Azul, Cerro (Chile-C)"],[4.0,1932,"0121","Fuego (Guatemala)"],[4.0,1931,"0325","Kliuchevskoi"],[4.5,1929,"0617","H. Komagatake"],[4.0,1924,"0215","Raikoke"],[4.0,1919,"0811","Manam (New Guinea-NE of)"],[3.8,1919,"0519","Kelut (Java)"],[4.7,1918,"1012","Katla"],[4.0,1918,"0405","Tungurahua (Ecuador)"],[4.0,1917,"0409","Agrigan (Marian Is)"],[5.6,1914,"0112","Aira Sakurajima"],[4.6,1913,"0120","Colima (Mexico)"],[6.4,1912,"0606","Novarupta (Alaska.)"],[3.8,1912,"0223","I. Oshima"],[4.6,1911,"0130","Taal (Luzon)"],[5.1,1907,"0328","Ksudach"],[3.8,1906,"0404","Vesuvius (Italy)"],[5.3,1905,"0804","Savai'i (Samoa)"],[4.0,1904,"1114","Fukutokuoka no Ba"],[4.6,1903,"0528","Grimsvotn"],[5.9,1902,"1024","Santa Maria (Guatemala)"],[5.1,1902,"0508","Pelee, Montagne"],[5.4,1902,"0506","Soufriere St.Vincent"],[3.8,1902,"0502","Pelee, Montagne"],[4.0,1899,"1113","Dona Juana (Colombia)"],[3.8,1897,"0523","Mayon (Luzon)"],[4.0,1893,"0107","Calbuco (Chile-S)"],[4.0,1890,"0216","Colima (Mexico)"],[4.6,1886,"0831","Niuafo'ou  (Tonga)"],[5.1,1886,"0610","Tarawera"],[4.0,1886,"0111","Tungurahua (Ecuador)"],[4.7,1883,"1006","Augustine (Alaska)"],[6.1,1883,"0827","Krakatau"],[4.7,1877,"0626","Cotopaxi (Ecuador)"],[4.3,1875,"0329","Askja"],[3.8,1873,"0108","Grimsvotn"],[4.3,1872,"0415","Merapi (Java)"],[4.0,1872,"","Sinarka"],[5.3,1870,"0221","Ceboruco, Volcan (Mexico)"],[4.0,1869,"1004","Purace (Colombia)"],[4.6,1861,"1228","Makian (Halmehera)"],[4.2,1856,"0925","H. Komagatake"],[5.1,1854,"0218","Sheveluch"],[4.8,1853,"","Chikurachki-Tatarinov"],[4.0,1849,"","Purace (Colombia)"],[6.0,1846,"1126","Azul, Cerro (Chile-C)"],[4.6,1846,"","Fonualei (Tonga)"],[5.1,1845,"0902","Hekla"],[5.4,1835,"0120","Cosiguina (Nicaragua)"],[4.6,1831,"","Babuyan Claro (Luzon Is-N of)"],[4.6,1829,"","Kliuchevskoi"],[4.6,1826,"1011","Kelut (Java)"],[4.6,1825,"0310","Isanotski (Aleutian)"],[4.8,1822,"1008","Galungung (Java)"],[4.0,1818,"0202","Colima (Mexico)"],[4.6,1817,"0116","Raung (Java)"],[7.1,1815,"0410","Tambora (Lesser Sunda Is)"],[4.6,1814,"0201","Mayon (Luzon)"],[4.1,1813,"","Suwanose"],[4.6,1812,"0806","Awu (Sangihe Is)"],[4.6,1812,"0427","Soufriere St.Vincent"],[3.8,1800,"0115","St. Helens, Mt. (Washington)"],[4.8,1795,"","Westdahl (Aleutian)"],[4.5,1793,"0302","San Martin,Volcan de(Mexico)"],[4.0,1793,"","Alaid"],[4.6,1790,"","Kilauea"],[4.0,1787,"0718","Etna (Italy)"],[4.6,1786,"","Pavlof Sister (Alaska)"],[6.4,1783,"0608","Grimsvotn"],[4.8,1783,"0509","Asama"],[4.0,1783,"0326","Aogashima"],[5.0,1779,"1108","Aira Sakurajima"],[4.0,1778,"","Raikoke"],[4.5,1777,"0831","I. Oshima"],[4.7,1768,"0404","Cotopaxi (Ecuador)"],[5.4,1766,"0405","Hekla"],[5.3,1764,"","Michoacan Field (Mexico)"],[4.0,1762,"1203","Planchon-Peteroa (Chile-C)"],[4.6,1760,"0922","Makian (Halmahera)"],[5.3,1760,"","Antisana (Ecuador)"],[5.3,1759,"0929","Michoacan Field (Mexico)"],[5.0,1755,"1017","Katla"],[4.6,1754,"1128","Taal (Luzon)"],[4.7,1744,"1130","Cotopaxi (Ecuador)"],[4.1,1741,"0818","O. Oshima"],[5.2,1739,"0818","Shikotsu Tarumai"],[5.9,1730,"0901","Lanzarote (Canary Is)"],[5.3,1728,"1218","Krafla"],[4.1,1727,"0803","Oraefajokull"],[5.6,1725,"","Savai'i (Samoa)"],[4.7,1721,"0511","Katla"],[3.8,1720,"","Bravo, Cerro (Colombia)"],[5.3,1719,"","Wudalianchi (China)"],[4.2,1716,"1109","Kirishima"],[4.0,1716,"0924","Taal (Luzon)"],[4.0,1712,"1231","Chirpoi"],[5.2,1707,"1216","Fuji"],[4.6,1693,"0604","Serua (Banda Sea)"],[4.3,1693,"0213","Hekla"],[4.0,1690,"","Chikurachki-Tatarinov"],[4.3,1684,"0329","I. Oshima"],[4.8,1680,"","Tongkoko (Sulawesi)"],[4.8,1673,"0520","Gamkonora (Halmahera)"],[5.4,1667,"0923","Shikotsu Tarumai"],[5.4,1663,"0816","Toya Usu"],[4.3,1660,"1103","Katla"],[4.6,1660,"1027","Guagua Pichincha (Ecuador)"],[4.6,1660,"","Teon (Banda Sea)"],[6.3,1660,"","Long Island (New Guinea-NE of)"],[4.5,1655,"","Ksudach"],[4.6,1650,"0927","Santorini (Greece)"],[4.6,1646,"0719","Makian (Halmahera)"],[4.8,1641,"0103","Awu (Sangihe Is)"],[4.6,1641,"","Kelut (Java)"],[5.4,1640,"0731","H. Komagatake"],[4.0,1640,"","Llaima (Chile-C)"],[4.6,1638,"","Raung (Java)"],[4.4,1636,"","I. Oshima"],[4.6,1631,"1216","Vesuvius (Italy)"],[4.3,1630,"0903","Furnas (Azores)"],[4.5,1625,"0902","Katla"],[4.0,1622,"0608","Colima (Mexico)"],[5.3,1614,"0701","Etna (Italy)"],[4.0,1606,"1125","Colima (Mexico)"],[4.1,1605,"","Momotombo (Nicaragua)"],[4.8,1600,"0219","Huaynaputina (Peru)"],[4.8,1600,"","Suwanose"],[4.1,1597,"0103","Hekla"],[4.1,1595,"0312","Ruiz (Columbia)"],[4.8,1593,"","Raung (Java)"],[4.8,1586,"","Kelut (Java)"],[4.0,1585,"0110","Colima (Mexico)"],[4.0,1580,"1207","Galeras (Columbia)"],[6.0,1580,"","Billy Mitchell (Bougainville)"],[4.4,1563,"0628","Agua de Pau (Azores)"],[4.4,1552,"0927","I. Oshima"],[3.8,1550,"","Maly Semiachik"],[4.0,1540,"","Augustine (Alaska)"],[4.0,1534,"","Cotopaxi (Ecuador)"],[4.1,1525,"","Arenal (Costa Rica)"],[4.3,1510,"0725","Hekla"],[4.7,1490,"","Katla"],[4.8,1482,"0115","St. Helens, Mt. (Washington)"],[4.8,1480,"0115","St. Helens, Mt. (Washington)"],[5.9,1477,"","Bardarbunga Iceland"],[5.5,1471,"1025","Aira Sakurajima"],[4.3,1444,"","Sete Cidades (Azores)"],[4.0,1442,"","I. Oshima"],[6.8,1425,"","Kuwae (Vanuatu)"],[4.1,1416,"","Katla"],[5.8,1362,"0605","Oraefajokull"],[4.9,1361,"","N. Yakeyama"],[4.3,1357,"","Katla"],[4.8,1350,"","Kikhpinych"],[4.9,1350,"","Inyo Craters (California)"],[4.1,1350,"","Ruiz (Columbia)"],[5.0,1345,"","Mono Craters (California)"],[4.3,1325,"","Bravo, Cerro (Colombia)"],[4.1,1311,"0118","Katla"],[5.1,1300,"0711","Hekla"],[4.4,1300,"","Pelee, Montagne"],[4.3,1267,"","I. Oshima"],[4.1,1170,"","Furnas (Azores)"],[4.7,1158,"0119","Hekla"],[4.7,1112,"1104","I. Oshima"],[5.1,1108,"0824","Asama"],[5.2,1104,"1015","Hekla"],[5.3,1075,"","Medicine Lake (California)"],[5.6,1050,"","Tolbachik"],[4.4,1050,"","Bravo, Cerro (Colombia)"],[5.7,1030,"","Billy Mitchell (Bougainville)"],[5.5,1020,"","Tarawera"],[4.0,1000,"","Kutcharo"],[5.4,1000,"","Tolbachik"],[5.0,1000,"","Sheveluch"],[4.0,1000,"","Katla"],[3.8,999,"","Fuji"],[5.3,970,"","Kutcharo"],[5.2,950,"","Tolbachik"],[4.3,950,"","Bezymianny"],[5.5,950,"","Ceboruco, Volcan (Mexico)"],[7.4,946,"","Baitoushan (China/Korea)"],[4.4,936,"","I. Oshima"],[6.3,934,"","Katla"],[5.7,915,"0817","Towada"],[4.8,900,"","Ksudach"],[5.4,900,"","Tolbachik"],[5.3,900,"","Bardarbunga Iceland"],[5.1,887,"","N. Yakeyama"],[5.2,886,"0629","Niijima"],[4.1,886,"0625","I. Oshima"],[4.4,885,"0825","Ata Kaimon"],[4.5,874,"0325","Ata Kaimon"],[4.4,864,"","Fuji"],[4.3,840,"","Niijina"],[4.1,840,"","Furnas (Azores)"],[5.2,838,"","Kozushima"],[4.1,810,"","Mono Craters (California)"],[6.1,800,"","Zuni-Bandera (New Mexico)"],[5.3,788,"","Kirishima"],[4.5,771,"","Beppu Tsurumi"],[4.3,764,"","Aira Sakurajima"],[4.8,751,"","I. Oshima"],[4.4,750,"","Bravo, Cerro (Colombia)"],[4.5,700,"","Bezymianny"],[6.1,700,"","Bona-Churchill (Alaska)"],[4.6,660,"","Ata Kaimon"],[4.3,654,"","I. Oshima"],[4.3,595,"","Inyo Craters (California)"],[5.5,550,"","Tolbachik"],[4.9,540,"","Haruna"],[5.9,536,"","Rabaul (New Britain)"],[4.0,512,"0708","Vesuvius (Italy)"],[4.8,510,"","Haruna"],[5.0,500,"","Sheveluch"],[4.3,472,"1105","Vesuvius (Italy)"],[5.6,450,"","Tolbachik"],[5.8,430,"","Opala"],[5.1,400,"","Tolbachik"],[4.3,380,"","Sete Cidades (Azores)"],[4.8,350,"","Asama"],[4.3,315,"","Newberry Volcano (Oregon)"],[4.4,280,"","Pelee, Montagne"],[6.2,260,"","Ilopango (El Salvador)"],[4.6,250,"","Beppu Yufu"],[4.4,210,"","Aso"],[4.7,200,"","Glacier Peak (Washington)"],[5.3,190,"","Khodutka"],[6.0,155,"","Ksudach"],[6.7,130,"","Taupo Volc Centre"],[4.6,100,"","Aso"],[4.4,90,"","Sete Cidades (Azores)"],[5.8,79,"0824","Vesuvius  (Italy)"],[6.2,65,"","Bona-Churchill (Alaska)"],[5.1,50,"","Tolbachik"],[4.6,0,"","Aso"],[4.3,0,"","K. Yakedake"]],cum=[0,31,59,90,120,151,181,212,243,273,304,334],E=V.map(([m,y,d,n])=>({m,y,n,t:d?y+(cum[+d.slice(0,2)-1]+ +d.slice(2)-1)/365:y+.5})),C='var(--a)',lg=Math.log10;
+const now=()=>E.filter(e=>e.y>=S.from),END=2000;
+function time(){$('uv').textContent=f(S.u,1);const A=now(),P=A.filter(e=>e.m>=S.u-1e-9),lo=S.from,hi=END,bigs=[...P].sort((a,b)=>b.m-a.m).slice(0,3);
+ plot($('time'),{x:[lo,hi+(hi-lo)*.01],y:[3.6,7.7],xl:'Year',yl:'Magnitude',txf:String,pts:P.map(e=>[e.t,e.m,`${e.n}, ${e.y}: magnitude ${f(e.m,1)}`]),body:(X,Y,B)=>dots(P.map(e=>[e.t,e.m]),X,Y,C,8,.75)+hline(S.u-.05,Y,B),over:(X,Y,B)=>bigs.map(e=>{const r=X(e.t)>B.r-190;return label(X(e.t)+(r?-9:9),Y(e.m)+4,`${e.n.replace(/ \(.*/,'')}, ${e.y}`,r?'end':'start')}).filter((_,i)=>i<(innerWidth<700?1:3)).join('')});
+ const c=histo(E.filter(e=>e.m>=S.u-1e-9).map(e=>e.y),0,2000,20);plot($('cent'),{x:[0,2000],y:[0,topOf(c)],xl:'Year',yl:'Eruptions',txf:String,yt:nice(0,topOf(c),4).filter(Number.isInteger),body:(X,Y,B)=>bars(c,0,100,X,Y,B,i=>i*100>=S.from?C:'var(--rule)'),pts:c.map((v,i)=>[i*100+50,v,`${i*100} to ${i*100+99}: ${v} eruptions`])});
+ const a=c.slice(0,10),b=c.slice(15);$('tres').textContent=`Magnitude ${f(S.u,1)} and larger: ${sum(a)} eruptions on record from year 0 to 999, and ${sum(b)} from 1500 on.`}
+function sizes(){const m=now().map(e=>e.m).sort((a,b)=>a-b),n=m.length,g=S.log?lg:v=>v,w=S.log?.02:.2,lo=S.log?lg(3.7):3.75,k=S.log?16:19,c=histo(m.map(g),lo,lo+k*w,k);
+ plot($('hist'),{x:[lo,lo+k*w],y:[0,topOf(c)],xl:'Magnitude',yl:'Number of eruptions',xt:[4,5,6,7].map(g),txf:v=>S.log?Math.round(10**v):v,body:(X,Y,B)=>bars(c,lo,w,X,Y,B,C),pts:c.map((v,i)=>[lo+(i+.5)*w,v,`${v} eruptions`])});
+ const U=[...new Set(m)],h=S.mod==1?lg:v=>v,q=S.mod==2?p=>-Math.log(1-p):pn,P=U.map(u=>{const r=m.filter(v=>v<=u).length,z=m.filter(v=>v==u).length,p=(r-(z-1)/2)/(n+1);return[q(p),h(u),`Magnitude ${f(u,1)}: ${z} eruption${z>1?'s':''}`,z]}),all=m.map((v,i)=>[q((i+1)/(n+1)),h(v)]),L=fitLine(all),x=pad(P.map(p=>p[0])),y=pad(P.map(p=>p[1]));
+ $('qt').textContent=['Normal','Lognormal','Exponential'][S.mod]+' quantile plot';
+ plot($('qq'),{x,y,xl:S.mod==2?'Exponential quantiles':'Standard normal quantiles',yl:S.mod==1?'Magnitude (log scale)':'Magnitude',yt:[4,5,6,7].map(h),tyf:v=>S.mod==1?Math.round(10**v):v,pts:P,body:(X,Y)=>path(x.map(v=>[v,L.i+L.s*v]),X,Y,'var(--mut)',2)+P.map(p=>dots([p],X,Y,'var(--key)',9,Math.min(1,.3+p[3]/12))).join('')});
+ rows('stat',['Magnitudes in this period',''],[['Number of eruptions',n],['Mean',f(mean(m))],['Variance',f(variance(m))],['Largest',f(m.at(-1),1)]])}
+function gaps(){$('wv').textContent=f(S.w,1);const T=E.filter(e=>e.y>=1750&&e.m>=S.w-1e-9).sort((a,b)=>a.t-b.t),g=T.slice(1).map((e,i)=>e.t-T[i].t),yr=v=>v<1?`${Math.max(1,Math.round(v*12))} month${Math.round(v*12)>1?'s':''}`:`${f(v,1)} years`;
+ plot($('gap'),{x:[1750,2002],y:[0,1],yt:[],xl:'Year',yl:'',txf:String,l:16,body:(X,Y,B)=>T.map(e=>`<path d="M${X(e.t)} ${B.b}V${B.t+14}" stroke="${C}" stroke-width="3"/>`).join(''),pts:T.map(e=>[e.t,.5,`${e.n}, ${e.y}: magnitude ${f(e.m,1)}`])});
+ $('gres').textContent=T.length>2?`${T.length} eruptions. The mean time between them is ${yr(mean(g))}, the shortest ${yr(Math.min(...g))}, the longest ${yr(Math.max(...g))}.`:`Only ${T.length} eruptions: too few to describe the waiting time.`}
+seg('from','from',[[0,'Year 0 on'],[1500,'1500 on'],[1750,'1750 on']],()=>{time();sizes()});range('u','u',time);seg('log','log',['Linear','Logarithm'],sizes);seg('mod','mod',['Normal','Lognormal','Exponential'],sizes);range('w','w',gaps);
+quiz([
+['The catalogue has far more eruptions after 1500 than before. What is the best explanation?',['Volcanoes have become more active','Early eruptions often were not recorded or are not yet dated','The early eruptions were all small'],1,['Raise the magnitude slider: for the largest eruptions the jump is much weaker. A real change would show at every size.','Large eruptions leave traces such as ash in ice cores; small and old ones are easily missed.','The record does contain large early eruptions. It is the small ones that are missing.']],
+['An eruption of magnitude 6 releases how much more mass than one of magnitude 4?',['1.5 times','20 times','100 times'],2,['The magnitude is a logarithm, so you cannot take the ratio of the magnitudes.','Each step is a factor of ten, and factors multiply.','Two steps of a base-10 logarithm: 10 × 10 = 100.']],
+['Since 1750, eruptions of magnitude 5.5 and larger came about 26 years apart on average. After one, when is the next?',['Almost exactly 26 years later','It can come after two years or after half a century','Never within 26 years'],1,['Look at the spacing on the line: the gaps differ a lot.','The mean says nothing about regularity. The gaps range from about 2 to about 59 years.','Shorter gaps do occur, as the line of dates shows.']]]);
+start(()=>{time();sizes();gaps()});
+}</script></body></html>

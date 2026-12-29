@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dashboard 03: Extreme Value Theory</title>
+<meta name="claude:search" content="Dashboard that follows a step-by-step protocol to predict rare large diamonds with extreme value theory. Readers choose a dataset and how many of the largest stones to use, read three quantile plots, estimate the extreme value index, bootstrap it, fit a generalized Pareto distribution, and predict the chance of a stone above 40 carats. White page, dark petrol header, teal and copper data. Also called a peaks over threshold or tail-fitting lab.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5c5c5c,#a8a8a8);--rule:light-dark(#dcdfe3,#3a3d42);--soft:light-dark(#edf3f4,#22282f);--a:light-dark(#1f7a8c,#3a9bb0);--b:light-dark(#c8642b,#d9763c);--key:light-dark(#16323b,#8fd0dc);--on:light-dark(#fff,#10202f);--hot:light-dark(#8c1515,#ff8f88);--ok:light-dark(#00700f,#4fce62);--no:light-dark(#b3261e,#ff8f88)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#16323b;color:#fff}
+header>div,section{max-width:1160px;margin:auto;padding:28px max(4vw,16px)}
+header small{display:block;font-size:15px;color:#b9d7dd;margin-bottom:6px}
+section{border-top:1px solid var(--rule);padding-block:36px}
+main>section:first-child{border:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800}
+h2{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:800}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}header p{margin:0}
+.two,.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px;margin-top:16px}
+.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.cap{color:var(--mut);font-size:14px;margin:6px 0 0}
+svg{display:block;width:100%;height:320px;overflow:visible}.three svg{height:270px}
+svg text{fill:var(--mut);font:13px Inter,system-ui,sans-serif}svg text.v{fill:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin-top:12px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px}
+.seg input:checked+span{background:var(--key);color:var(--on);border-color:var(--key);font-weight:600}
+.seg input:focus-visible+span,button:focus-visible,input[type=range]:focus-visible,summary:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px 32px;margin:16px 0}.ctl>.sl{flex:1 1 260px;max-width:520px}
+.sl label{font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--key);margin:0;display:block}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--key);background:none;color:var(--key);cursor:pointer}
+.read{background:var(--soft);border-radius:10px;padding:14px 18px;margin-top:16px}.read p:last-child{margin:0}
+.big{font-size:20px;font-weight:600;line-height:1.35}
+.stick{position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--rule)}
+.stick>div{max-width:1160px;margin:auto;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 32px;align-items:center}
+.stick .sl{flex:1 1 280px}.stick legend{display:none}
+.q{border:0;margin:0 0 28px}.q legend{font-size:18px;max-width:66ch}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:44px;cursor:pointer;max-width:70ch}.opt input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--key)}
+.ans{margin-top:6px}.ok b{color:var(--ok)}.no b{color:var(--no)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 18px 6px 0;text-align:right;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;display:none;z-index:9;max-width:260px}
+a{color:var(--key)}
+@media(max-width:600px){table{font-size:14px}td,th{padding-right:10px}.stick{position:static}}
+</style></head><body>
+<header><div><small>Data Science for the Geosciences · Dashboard 03 · Section 1.5</small><h1>Extreme Value Theory</h1><p>What is the probability of finding a stone larger than 40 ct, when the largest stone you have seen is smaller? Follow the protocol of Box 1.1, step by step, for both diamond datasets.</p></div></header>
+<div class="stick"><div><fieldset><legend>Dataset</legend><div class="seg" id="ds"></div></fieldset><div class="sl"><label for="m">Largest stones used: <output id="mv"></output></label><input type="range" id="m" min="15" step="1"></div></div></div>
+<main>
+<section><h2>Look at the data</h2>
+<p>The two controls above apply to every step. The largest stones you use lie above the threshold u, the dashed line.</p>
+<div class="two"><div><h3>Histogram of size</h3><svg id="h" role="img" aria-label="Histogram of stone size with the threshold"></svg></div><div><h3>Histogram of the logarithm</h3><svg id="hl" role="img" aria-label="Histogram of the logarithm of stone size with the threshold"></svg></div></div>
+<div class="read"><p id="s1" aria-live="polite"></p></div>
+</section>
+<section><h2>Diagnose the tail</h2>
+<p>Look only at the right side of each plot, beyond the dashed line. Where does a straight line emerge? Colored points are above the threshold.</p>
+<div class="three"><div><h3>Lognormal quantile plot</h3><svg id="ql" role="img" aria-label="Lognormal quantile plot"></svg></div><div><h3>Pareto quantile plot</h3><svg id="qp" role="img" aria-label="Pareto quantile plot with fitted line"></svg></div><div><h3>Mean excess quantile plot</h3><svg id="qm" role="img" aria-label="Mean excess quantile plot with fitted line"></svg></div></div>
+<p class="cap">Both axes of the last two plots are natural logarithms, so the slope of the line estimates the extreme value index ξ. The Pareto plot works only when ξ is positive. The lines start at the threshold point.</p>
+<div class="read"><p class="big" id="s2" aria-live="polite"></p></div>
+</section>
+<section><h2>Move the threshold</h2>
+<p>There is no single right threshold. With few stones the estimate is unreliable (variance). With many stones you include small ones that say nothing about the extremes (bias). Look for a range where the estimate is stable.</p>
+<svg id="th" style="height:340px" role="img" aria-label="Estimates of the extreme value index against the number of stones used"></svg>
+<div class="key"><span><i style="background:var(--a)"></i>Mean excess plot</span><span><i style="background:var(--b)"></i>Pareto plot</span></div>
+</section>
+<section><h2>Ask how certain ξ is</h2>
+<p>The bootstrap repeats the estimate 1,000 times on resampled data. Is ξ clearly above zero, clearly below, or can you not tell?</p>
+<div class="ctl"><fieldset><legend>Estimate from</legend><div class="seg" id="how"></div></fieldset><fieldset><legend>Resample</legend><div class="seg" id="boot"></div></fieldset></div>
+<svg id="b" role="img" aria-label="Histogram of the bootstrap estimates of the extreme value index"></svg>
+<div class="read"><p class="big" id="s4" aria-live="polite"></p><p id="s4b"></p></div>
+</section>
+<section><h2>Fit the generalized Pareto distribution</h2>
+<p>The generalized Pareto distribution (GPD) describes the stones above the threshold. It needs ξ and the scale σ.</p>
+<div class="ctl"><fieldset><legend>Value of ξ</legend><div class="seg" id="final"></div></fieldset></div>
+<div class="two"><div><h3>Stones above the threshold and the fitted GPD</h3><svg id="g" role="img" aria-label="Histogram of the stones above the threshold with the fitted distribution"></svg></div><div><h3>QQ plot of the fit</h3><svg id="gq" role="img" aria-label="QQ plot of the stones above the threshold against the fitted distribution"></svg></div></div>
+<div class="read"><p class="big" id="s5" aria-live="polite"></p></div>
+</section>
+<section><h2>Predict</h2>
+<p>The probability of a stone larger than x is the probability of being above the threshold, times the probability that the GPD gives beyond x.</p>
+<div class="ctl"><div class="sl"><label for="x">Size x: <output id="xv"></output> ct</label><input type="range" id="x" min="10" max="100" step="1"></div></div>
+<div class="scroll"><table id="t"></table></div>
+<div class="read"><p id="s6" aria-live="polite"></p></div>
+<p style="margin-top:14px">Now go back and change the threshold. How much does your prediction move? That is the honest uncertainty of predicting beyond the data.</p>
+</section>
+<section><h2>Check yourself</h2><div id="quiz"></div></section>
+<section><p class="cap">Data: diamond datasets 1 and 2 of <a href="https://github.com/lijingwang/DataScienceForGeosciences/tree/main/Ch1_EVS">Data Science for the Geosciences</a>. The GPD is fitted by maximum likelihood. The lognormal model uses the mean and standard deviation of the logarithm of all stones.</p></section>
+</main>
+<div id="tip"></div>
+<script>{
+// Shared code of the book dashboards: small helpers, statistics, plots, controls, quiz.
+const $=i=>document.getElementById(i);
+const f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-(?=[0.]*$)/,'').replace('-','−'):'∞';
+const int=v=>f(v,0);
+const pct=(v,d=1)=>f(100*v,d)+'%';
+
+/* ---------- statistics ---------- */
+const sum=v=>v.reduce((s,a)=>s+a,0),mean=v=>sum(v)/v.length;
+const variance=v=>{const m=mean(v);return mean(v.map(a=>(a-m)**2))};
+// quantile at rank p(n+1) of an ascending array, linear in between
+const quant=(x,p)=>{const h=Math.min(x.length,Math.max(1,p*(x.length+1))),i=Math.floor(h);return x[i-1]+(h-i)*((x[i]??x[i-1])-x[i-1])};
+// inverse of the standard normal distribution (Acklam)
+const pn=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416],h=(k,q)=>k.reduce((s,z)=>s*q+z,0);
+ if(p<.02425){const q=Math.sqrt(-2*Math.log(p));return h(c,q)/(h(d,q)*q+1)}if(p>.97575)return -pn(1-p);const q=p-.5,r=q*q;return h(a,r)*q/(h(b,r)*r+1)};
+// upper tail of the standard normal distribution (Numerical Recipes erfc)
+const nsf=z=>{const x=Math.abs(z)/Math.SQRT2,t=1/(1+.5*x),k=[.17087277,-.82215223,1.48851587,-1.13520398,.27886807,-.18628806,.09678418,.37409196,1.00002368,-1.26551223];
+ const e=t*Math.exp(-x*x+k.reduce((s,c)=>s*t+c,0));return z>=0?e/2:1-e/2};
+// least-squares line y = i + s x
+const fitLine=P=>{const mx=mean(P.map(q=>q[0])),my=mean(P.map(q=>q[1]));let a=0,b=0;for(const[x,y]of P){a+=(x-mx)*(y-my);b+=(x-mx)**2}return{s:a/b,i:my-a/b*mx}};
+// least-squares slope of a line forced through the point x0,y0
+const slopeAt=(P,x0,y0)=>{let a=0,b=0;for(const[x,y]of P){a+=(x-x0)*(y-y0);b+=(x-x0)**2}return b?a/b:NaN};
+// generalized Pareto distribution for the excess y over a threshold: P(Y > y)
+const gpdSf=(y,xi,sg)=>{if(Math.abs(xi)<1e-6)return Math.exp(-y/sg);const t=1+xi*y/sg;return t<=0?0:t**(-1/xi)};
+const gpdPdf=(y,xi,sg)=>{if(Math.abs(xi)<1e-6)return Math.exp(-y/sg)/sg;const t=1+xi*y/sg;return t<=0?0:t**(-1/xi-1)/sg};
+const gpdLik=(y,xi,sg)=>{let s=0;for(const v of y){const p=gpdPdf(v,xi,sg);if(!(p>0))return -Infinity;s+=Math.log(p)}return s};
+// maximum of a function of one variable: grid first, then golden section
+const maxOf=(g,lo,hi,n=80)=>{let b=lo,bv=-Infinity;const st=(hi-lo)/n;for(let i=0;i<=n;i++){const x=lo+i*st,v=g(x);if(v>bv){bv=v;b=x}}let a=Math.max(lo,b-st),c=Math.min(hi,b+st);const r=.618034;for(let k=0;k<40;k++){const u=c-r*(c-a),w=a+r*(c-a);g(u)>g(w)?c=w:a=u}return(a+c)/2};
+// best sigma for a given xi, by maximum likelihood (search on log sigma)
+const gpdSigma=(y,xi)=>{const m=mean(y),mx=Math.max(...y),lo=xi<0?Math.max(Math.log(m)-4,Math.log(-xi*mx*1.0000001)):Math.log(m)-4;return Math.exp(maxOf(l=>gpdLik(y,xi,Math.exp(l)),lo,Math.log(m)+3))};
+// both parameters by maximum likelihood; xi is kept between -0.95 and 1.5
+const gpdFit=y=>{const xi=maxOf(x=>gpdLik(y,x,gpdSigma(y,x)),-.95,1.5,24);return{xi,sg:gpdSigma(y,xi)}};
+// repeatable random numbers
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const histo=(v,lo,hi,n)=>{const c=Array(n).fill(0),w=(hi-lo)/n;for(const x of v){const i=Math.floor((x-lo)/w+1e-9);if(i>=0&&i<n)c[i]++;else if(x===hi)c[n-1]++}return c};
+
+/* ---------- plots ---------- */
+const nice=(a,b,n)=>{const r=(b-a)/n,k=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(q=>q*k>=r*.999)*k,o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(8));return o};
+const near=new Map;
+// o: x,y ranges; xl,yl labels; xt,yt ticks; txf,tyf tick text; body(X,Y,box) returns SVG; pts [x,y,tooltip]
+function plot(svg,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const l=o.l||54,b=46,r=10,X=v=>l+(v-o.x[0])/(o.x[1]-o.x[0])*(W-l-r),Y=v=>H-b-(v-o.y[0])/(o.y[1]-o.y[0])*(H-b-10);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const t=v=>(Math.abs(v)>=1000?int(v):String(v)).replace('-','−'),inR=r=>v=>v>=r[0]-1e-9&&v<=r[1]+1e-9,xt=(o.xt||nice(...o.x,Math.min(7,W/75))).filter(inR(o.x)),yt=(o.yt||nice(...o.y,6)).filter(inR(o.y)),id='c'+svg.id;
+ let h=yt.map(v=>`<path d="M${l} ${Y(v)}H${W-r}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${(o.tyf||t)(v)}</text>`).join('')+xt.map(v=>`<text x="${X(v)}" y="${H-b+18}" text-anchor="middle">${(o.txf||t)(v)}</text>`).join('');
+ h+=`<text x="${(l+W-r)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><text transform="translate(13 ${(H-b)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+ h+=`<clipPath id="${id}"><rect x="${l}" y="0" width="${W-l-r+6}" height="${H-b+1}"/></clipPath><g clip-path="url(#${id})">${o.body(X,Y,{l,r:W-r,t:8,b:H-b})}</g>`+(o.over?o.over(X,Y,{l,r:W-r,t:8,b:H-b}):'');
+ svg.innerHTML=h;near.set(svg,(o.pts||[]).map(p=>[X(p[0]),Y(p[1]),p[2]]))}
+const dots=(P,X,Y,c,w=6,op=1)=>`<path d="${P.map(p=>`M${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}h0`).join('')}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${op}" fill="none"/>`;
+const path=(P,X,Y,c,w=2.5,dash='')=>`<path d="${P.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('')}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linejoin="round" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+const area=(U,L,X,Y,c,op=.18)=>`<path d="${[...U,...[...L].reverse()].map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('')}Z" fill="${c}" fill-opacity="${op}"/>`;
+const vline=(v,X,B,c='var(--hot)',dash='6 4')=>`<path d="M${X(v)} ${B.t}V${B.b}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
+const hline=(v,Y,B,c='var(--hot)',dash='6 4')=>`<path d="M${B.l} ${Y(v)}H${B.r}" stroke="${c}" stroke-width="2" stroke-dasharray="${dash}"/>`;
+const bars=(c,lo,w,X,Y,B,col)=>c.map((v,i)=>v?`<rect x="${(X(lo+i*w)+1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1,X(lo+w)-X(lo)-2).toFixed(1)}" height="${(B.b-Y(v)).toFixed(1)}" fill="${typeof col=='function'?col(i):col}"/>`:'').join('');
+const label=(x,y,t,a='start')=>`<text class="v" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+const pad=(v,k=.05)=>{const a=Math.min(...v),b=Math.max(...v),d=(b-a)*k||1;return[a-d,b+d]};
+const topOf=c=>Math.max(...c)*1.08||1;
+
+/* ---------- controls ---------- */
+// S holds the choices of the reader; a page lists its own defaults
+const seg=(id,k,L,run)=>{$(id).innerHTML=L.map((t,i)=>{const[v,n]=Array.isArray(t)?t:[i,t];return`<label><input type="radio" name="${id}" id="${id}${i}" value="${v}" ${S[k]==v?'checked':''}><span>${n}</span></label>`}).join('');$(id).onchange=e=>{S[k]=+e.target.value;run()}};
+const range=(id,k,run)=>{$(id).value=S[k];$(id).addEventListener('input',e=>{S[k]=+e.target.value;run()})};
+const rows=(id,head,body)=>{$(id).innerHTML=`<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`+body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')};
+// quiz: [question, [options], index of the right one, [why for each option]]
+const quiz=Q=>{S.ans=S.ans||{};$('quiz').innerHTML=Q.map(([q,o],i)=>`<fieldset class="q"><legend>${q}</legend>${o.map((t,j)=>`<label class="opt"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}"><span>${t}</span></label>`).join('')}<div class="ans" id="a${i}" aria-live="polite"></div></fieldset>`).join('');
+ const show=i=>{const j=S.ans[i];if(j==null)return;const ok=j==Q[i][2];$(`q${i}o${j}`).checked=true;$('a'+i).className='ans '+(ok?'ok':'no');$('a'+i).innerHTML=`<b>${ok?'Right.':'Not quite.'}</b> ${Q[i][3][j]}`};
+ Q.forEach((q,i)=>{document.getElementsByName('q'+i).forEach(e=>e.addEventListener('change',()=>{S.ans[i]=+e.value;show(i)}));show(i)})};
+const start=draw=>{const tip=$('tip');
+ document.addEventListener('pointermove',e=>{const s=e.target.closest?.('svg'),L=s&&near.get(s);if(!L){tip.style.display='none';return}const r=s.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=30**2,t='';for(const p of L){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<b){b=d;t=p[2]}}tip.style.display=t?'block':'none';if(t){tip.textContent=t;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,e.clientX+12))+'px';tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-10)+'px'}});
+ draw();const ro=new ResizeObserver(draw);ro.observe(document.querySelector('main'))};
+
+const S=Object.assign({"ds": 1, "m0": 79, "m1": 39, "how": 0, "boot": 0, "final": 0, "x": 40},window.claude?.hot?.data||{});
+window.claude?.hot?.snapshot?.(()=>S);
+const D=[[0.1005,0.101,0.1018,0.1022,0.1028,0.1028,0.1047,0.1049,0.1061,0.1063,0.1076,0.1083,0.1091,0.1094,0.1101,0.1112,0.1135,0.1147,0.1147,0.1169,0.1176,0.1177,0.1185,0.1188,0.1189,0.1222,0.1225,0.1225,0.123,0.1245,0.1253,0.1255,0.1262,0.1275,0.1275,0.1281,0.1286,0.1294,0.1323,0.1323,0.1324,0.1339,0.1358,0.1362,0.1363,0.1371,0.1376,0.138,0.1381,0.1385,0.1398,0.1401,0.1406,0.1409,0.1411,0.142,0.1421,0.1423,0.1437,0.1439,0.1449,0.1454,0.1459,0.1485,0.1494,0.1504,0.1505,0.1505,0.1527,0.1535,0.1539,0.1547,0.1547,0.1558,0.1574,0.1576,0.1598,0.1604,0.1616,0.1617,0.1617,0.1622,0.1633,0.1639,0.1655,0.1657,0.1659,0.1662,0.1676,0.1686,0.1691,0.1703,0.1705,0.1727,0.1733,0.1735,0.1736,0.1737,0.1738,0.1742,0.1747,0.1756,0.1763,0.1774,0.178,0.1799,0.1803,0.1806,0.1815,0.1829,0.1846,0.1875,0.1886,0.1901,0.1911,0.1911,0.1913,0.1916,0.1917,0.1923,0.1923,0.1943,0.1954,0.1963,0.1965,0.1967,0.1996,0.2009,0.2037,0.2068,0.2078,0.2087,0.2087,0.2089,0.2103,0.2106,0.2115,0.2135,0.2144,0.2152,0.2157,0.2171,0.219,0.2191,0.2195,0.2201,0.2211,0.2215,0.2216,0.2249,0.225,0.227,0.2287,0.2289,0.2295,0.2299,0.2305,0.2306,0.2313,0.2335,0.2336,0.2343,0.2366,0.2374,0.2395,0.2402,0.241,0.2425,0.244,0.2443,0.245,0.2451,0.2458,0.2473,0.2482,0.2493,0.2511,0.2521,0.2523,0.2534,0.2552,0.2557,0.2578,0.2583,0.2585,0.2601,0.2603,0.2605,0.2624,0.2634,0.2655,0.2663,0.2666,0.2671,0.268,0.2717,0.2723,0.2733,0.2736,0.2757,0.279,0.279,0.2816,0.2844,0.2866,0.2894,0.2897,0.2901,0.2908,0.2909,0.2909,0.2913,0.2922,0.2926,0.2945,0.2963,0.2973,0.2981,0.2984,0.2988,0.2992,0.2998,0.3,0.3035,0.3035,0.3037,0.3041,0.3042,0.307,0.3076,0.3079,0.3089,0.3099,0.3109,0.3137,0.3145,0.3167,0.3171,0.3189,0.3191,0.3201,0.3227,0.3229,0.3243,0.3246,0.325,0.3262,0.3274,0.3276,0.3279,0.3287,0.3299,0.3319,0.3322,0.3326,0.3331,0.3339,0.3339,0.3343,0.3356,0.3358,0.3369,0.3385,0.3387,0.3404,0.3418,0.3462,0.3476,0.3486,0.3511,0.3529,0.3555,0.3565,0.3576,0.3591,0.3599,0.3615,0.3635,0.3642,0.3642,0.365,0.3685,0.3689,0.3693,0.3696,0.3712,0.3712,0.3773,0.3775,0.3804,0.3809,0.3815,0.3821,0.3824,0.3826,0.3836,0.3841,0.3868,0.3881,0.3882,0.3892,0.3914,0.3921,0.393,0.3938,0.3941,0.3942,0.395,0.3973,0.398,0.3995,0.4001,0.4025,0.4029,0.4036,0.4046,0.4063,0.4064,0.4066,0.4079,0.4097,0.4101,0.4104,0.4125,0.4161,0.417,0.4177,0.4177,0.4178,0.4185,0.4201,0.4215,0.4224,0.4226,0.4273,0.4306,0.4307,0.4328,0.4332,0.4352,0.4364,0.4368,0.4383,0.4396,0.4405,0.4406,0.4441,0.4447,0.4451,0.4477,0.4485,0.4502,0.4507,0.4513,0.4516,0.453,0.4541,0.4543,0.4571,0.4572,0.4576,0.4586,0.4586,0.4592,0.4607,0.462,0.4623,0.4628,0.4646,0.4656,0.4666,0.4677,0.4679,0.4702,0.4734,0.4737,0.4743,0.476,0.4776,0.4805,0.4832,0.4854,0.4865,0.4882,0.4903,0.4935,0.4935,0.495,0.4973,0.4988,0.5001,0.5011,0.5035,0.5042,0.5047,0.5058,0.5065,0.5073,0.5078,0.5083,0.5091,0.5111,0.5156,0.517,0.5175,0.5181,0.5182,0.5221,0.5228,0.5243,0.5244,0.526,0.5263,0.527,0.5294,0.5303,0.5318,0.5321,0.5332,0.5345,0.5355,0.5389,0.5398,0.5411,0.5429,0.5493,0.5503,0.5513,0.5517,0.5522,0.5546,0.5558,0.5564,0.5572,0.5616,0.5624,0.5626,0.5652,0.5653,0.5662,0.5692,0.5714,0.5717,0.5734,0.5741,0.5749,0.5755,0.5808,0.5824,0.5832,0.5835,0.5839,0.5843,0.5851,0.5862,0.5916,0.5923,0.5924,0.5935,0.5939,0.5945,0.5959,0.6035,0.606,0.6062,0.6064,0.6158,0.6159,0.6161,0.6164,0.6213,0.6215,0.6271,0.6276,0.6296,0.6335,0.6338,0.6355,0.6364,0.6365,0.64,0.641,0.6493,0.6501,0.6527,0.6592,0.6592,0.66,0.6616,0.663,0.6661,0.6662,0.669,0.669,0.6699,0.6708,0.6711,0.6725,0.6739,0.6759,0.6834,0.6842,0.685,0.6883,0.6888,0.6929,0.6938,0.6969,0.6988,0.703,0.7031,0.7055,0.7063,0.7064,0.7134,0.7137,0.7204,0.7204,0.7218,0.7219,0.7275,0.728,0.7284,0.7303,0.7352,0.736,0.7375,0.7417,0.7435,0.744,0.7441,0.7464,0.7493,0.7507,0.751,0.7511,0.7512,0.7514,0.752,0.7547,0.7561,0.7581,0.761,0.7629,0.7644,0.7693,0.7768,0.7775,0.7817,0.7826,0.7837,0.7864,0.7869,0.7873,0.7882,0.7894,0.7896,0.7903,0.7917,0.7927,0.7951,0.7982,0.8021,0.8043,0.8048,0.8054,0.8064,0.8086,0.8089,0.8105,0.8125,0.8126,0.8139,0.816,0.82,0.822,0.8238,0.8247,0.8281,0.8318,0.8362,0.8362,0.8419,0.842,0.8422,0.8429,0.847,0.8501,0.8524,0.8554,0.8563,0.8596,0.8639,0.8652,0.8658,0.8666,0.8697,0.8733,0.8737,0.875,0.8768,0.8812,0.8861,0.8906,0.8921,0.8966,0.8979,0.9067,0.9151,0.9164,0.9177,0.9193,0.9194,0.9213,0.9224,0.9228,0.9231,0.9279,0.9328,0.9379,0.9437,0.9507,0.9549,0.9565,0.9609,0.961,0.9633,0.9649,0.97,0.9744,0.985,0.9927,0.9938,0.9979,1.0006,1.0011,1.0061,1.0093,1.0153,1.02,1.0216,1.0261,1.0296,1.0307,1.0338,1.0398,1.0436,1.0461,1.0474,1.0498,1.0571,1.0757,1.0783,1.0791,1.0801,1.0806,1.0832,1.0851,1.0927,1.0983,1.1006,1.1012,1.1026,1.1064,1.111,1.1153,1.1154,1.1175,1.1279,1.1282,1.1283,1.1293,1.1325,1.1392,1.1393,1.1398,1.1399,1.1446,1.1459,1.1479,1.1509,1.1517,1.1549,1.1616,1.1629,1.1637,1.1664,1.1737,1.1749,1.1784,1.1795,1.18,1.19,1.1952,1.1972,1.2043,1.2116,1.2139,1.2189,1.2227,1.2257,1.2264,1.2269,1.2288,1.2302,1.2334,1.237,1.2414,1.2455,1.2469,1.249,1.2494,1.2498,1.2537,1.2718,1.2735,1.2759,1.2772,1.2776,1.2823,1.2852,1.2865,1.287,1.3005,1.3155,1.3158,1.3217,1.3246,1.3376,1.3399,1.342,1.3525,1.3527,1.3561,1.358,1.3596,1.3609,1.3633,1.3653,1.3698,1.3721,1.3727,1.374,1.3777,1.3816,1.385,1.3971,1.4123,1.4202,1.4212,1.4235,1.4252,1.433,1.4366,1.4453,1.4475,1.4493,1.4526,1.4597,1.4671,1.4766,1.483,1.4895,1.4962,1.4982,1.526,1.5297,1.5355,1.5382,1.5458,1.5525,1.569,1.5794,1.5835,1.5881,1.5973,1.6035,1.6057,1.6115,1.6338,1.6345,1.6354,1.6382,1.6443,1.6701,1.6793,1.6809,1.6889,1.6927,1.6991,1.6995,1.7,1.7159,1.7192,1.7213,1.7213,1.7429,1.7666,1.7679,1.775,1.7952,1.801,1.8104,1.8189,1.8202,1.8266,1.8311,1.8405,1.8421,1.8454,1.8613,1.8788,1.884,1.8849,1.9049,1.9219,1.9342,1.9377,1.9549,1.9618,1.9906,2.0021,2.0042,2.0088,2.0192,2.0213,2.0294,2.0384,2.05,2.0546,2.0856,2.086,2.0963,2.0986,2.1112,2.1277,2.1558,2.1624,2.1635,2.1814,2.1904,2.2091,2.2162,2.2457,2.2472,2.268,2.2722,2.2749,2.2891,2.3147,2.3308,2.3308,2.3321,2.3607,2.3742,2.3768,2.3839,2.387,2.4253,2.4265,2.4288,2.4433,2.4934,2.5113,2.5504,2.5604,2.5638,2.5729,2.5786,2.5845,2.5858,2.5914,2.5918,2.6207,2.6401,2.6419,2.6576,2.6705,2.6791,2.6889,2.7142,2.7558,2.7607,2.7608,2.7612,2.7811,2.7936,2.8175,2.824,2.8456,2.8546,2.8699,2.8714,2.894,2.9009,2.9101,2.914,2.9258,2.9264,2.9269,2.9719,2.9812,2.9846,2.985,3.0559,3.0754,3.1037,3.131,3.1322,3.1375,3.1918,3.2007,3.2142,3.2415,3.3213,3.3569,3.357,3.3764,3.4593,3.497,3.5073,3.5181,3.5193,3.5838,3.6369,3.6687,3.6943,3.6962,3.6995,3.768,3.7703,3.7712,3.8408,3.8951,3.95,3.9514,3.979,3.9865,4.0201,4.0561,4.1022,4.1179,4.2203,4.2282,4.2405,4.2682,4.2755,4.3342,4.3808,4.4531,4.4647,4.5663,4.6565,4.7491,4.7689,4.9773,4.9965,5.1287,5.1976,5.279,5.3784,5.3893,5.3995,5.7345,5.9168,5.9195,6.4033,6.5086,6.534,6.5671,6.614,6.9022,6.9656,7.2645,7.3916,8.0898,8.093,8.1418,8.9828,9.0935,9.492,9.5298,9.6231,10.0499,10.6363,10.7108,10.7656,11.0515,11.2957,12.4892,13.5904,13.6053,13.7786,13.952,15.1034,15.1492,19.219,19.5183,19.7507,19.9631],[0.1156,0.1228,0.1475,0.1599,0.165,0.1706,0.18,0.1875,0.1888,0.1973,0.2032,0.2071,0.2122,0.2123,0.2163,0.2172,0.2174,0.2305,0.2325,0.2376,0.2406,0.2513,0.2548,0.2601,0.2643,0.2712,0.2811,0.282,0.2824,0.2828,0.2847,0.2879,0.2914,0.2952,0.2976,0.2994,0.2995,0.3051,0.3103,0.3152,0.3196,0.3264,0.3294,0.3295,0.3326,0.3326,0.3334,0.3351,0.3361,0.345,0.3549,0.3565,0.3575,0.3594,0.3597,0.3614,0.3615,0.3621,0.3632,0.3641,0.3672,0.3787,0.3805,0.3813,0.3946,0.3955,0.3972,0.3982,0.3997,0.4008,0.4008,0.4021,0.4077,0.4087,0.4091,0.4097,0.4146,0.4156,0.4189,0.4201,0.4266,0.4307,0.432,0.4325,0.434,0.4398,0.4429,0.4432,0.4467,0.4483,0.4489,0.4512,0.4547,0.4576,0.4585,0.459,0.4593,0.4614,0.464,0.4642,0.4664,0.4697,0.4701,0.4702,0.4711,0.4733,0.4831,0.4845,0.4885,0.4934,0.4947,0.4957,0.4962,0.497,0.4973,0.4974,0.4995,0.5004,0.5063,0.5081,0.5087,0.5212,0.5223,0.5228,0.531,0.5331,0.5337,0.5347,0.5363,0.538,0.5397,0.5423,0.5476,0.5478,0.5498,0.5505,0.5521,0.5524,0.5638,0.5645,0.5747,0.5749,0.5769,0.5776,0.5792,0.5811,0.5831,0.5889,0.5893,0.5924,0.5927,0.5929,0.6039,0.6064,0.6071,0.6106,0.6136,0.6156,0.6204,0.6232,0.6239,0.628,0.6285,0.6295,0.6368,0.639,0.6396,0.6396,0.6508,0.651,0.6546,0.6588,0.6595,0.665,0.6653,0.6693,0.6698,0.674,0.6844,0.6851,0.6916,0.6919,0.6931,0.6968,0.7031,0.7053,0.7104,0.7141,0.7152,0.7182,0.7207,0.7221,0.7234,0.7265,0.7297,0.7305,0.7309,0.7311,0.7318,0.7419,0.7424,0.7435,0.754,0.7582,0.7584,0.7658,0.7671,0.7686,0.7753,0.7818,0.7822,0.7867,0.7872,0.7931,0.797,0.7978,0.8032,0.8065,0.8083,0.8136,0.8191,0.8282,0.8289,0.8336,0.8355,0.8361,0.8366,0.8382,0.8408,0.8424,0.8441,0.8477,0.8489,0.8554,0.8648,0.8762,0.8784,0.8812,0.8861,0.8887,0.8911,0.895,0.8973,0.8979,0.8983,0.8985,0.8992,0.9003,0.9044,0.9125,0.913,0.915,0.9151,0.9163,0.9198,0.9203,0.9217,0.9277,0.9298,0.9334,0.9353,0.9474,0.9482,0.949,0.952,0.9522,0.9562,0.9563,0.9586,0.96,0.964,0.9882,0.9888,0.9901,0.9919,0.9942,0.9967,1.0005,1.0024,1.0039,1.0062,1.0127,1.0157,1.0167,1.0205,1.0262,1.0265,1.0409,1.0454,1.0592,1.0606,1.0628,1.0646,1.0657,1.0733,1.0755,1.0767,1.0774,1.0833,1.0933,1.0961,1.0996,1.1005,1.1049,1.1085,1.1126,1.1146,1.1147,1.115,1.115,1.1158,1.1218,1.1228,1.1265,1.1296,1.1382,1.1423,1.1801,1.1862,1.1921,1.1928,1.1981,1.203,1.2058,1.2072,1.2096,1.2203,1.2221,1.2389,1.24,1.2542,1.2613,1.2688,1.2721,1.2726,1.2727,1.2801,1.2849,1.2855,1.2891,1.2919,1.3081,1.312,1.3322,1.3395,1.3408,1.3459,1.3521,1.3572,1.3593,1.3831,1.386,1.3889,1.3908,1.3963,1.4088,1.4184,1.4193,1.4198,1.4198,1.4255,1.4292,1.4438,1.447,1.4479,1.4626,1.4646,1.469,1.5044,1.5146,1.5151,1.5225,1.5285,1.5295,1.5523,1.5696,1.6228,1.636,1.6539,1.6803,1.6945,1.6994,1.7134,1.7299,1.741,1.7418,1.7424,1.7494,1.7505,1.7574,1.7863,1.8015,1.8065,1.8414,1.8459,1.8476,1.8602,1.8711,1.8959,1.9009,1.9027,1.9045,1.9081,1.9202,1.9212,1.924,1.9366,1.9441,1.9479,1.9694,1.9756,1.9857,2.0329,2.0462,2.0502,2.0707,2.0855,2.1406,2.1607,2.2031,2.2227,2.2477,2.264,2.2744,2.2945,2.314,2.3191,2.3315,2.3334,2.3379,2.3452,2.3471,2.3509,2.3553,2.4304,2.4967,2.5519,2.5544,2.652,2.6595,2.7327,2.7347,2.7365,2.7464,2.7786,2.7841,2.8478,2.8713,2.9294,3.0292,3.2875,3.2945,3.3257,3.3801,3.4173,3.4812,3.5061,3.6755,3.8591,3.8874,3.9994,4.0018,4.0099,4.0201,4.064,4.1416,4.2997,4.3955,4.4266,4.4886,4.5024,4.5207,4.5545,4.6863,4.9442,4.9737,4.9911,5.318,5.3859,5.3933,5.7674,5.9121,6.3025,6.5149,6.8542,6.932,7.032,7.283,7.604,7.6177,10.0578,10.7416,11.6073,11.6324,11.996,12.4163,12.7408,15.0444,16.0239,31.8885]].map(x=>[...x].reverse()),C=['var(--a)','var(--b)'],ln=Math.log;
+const M=()=>S.ds?S.m1:S.m0;
+// mean excess quantile plot: point k uses the k-1 stones above stone k
+const cum=D.map(x=>{let s=0;return x.map(v=>s+=v)});
+const excess=(x,cs)=>{const n=x.length,P=[];for(let k=2;k<=n;k++){const e=cs[k-2]/(k-1)-x[k-1];if(e>0)P.push([-ln(k/(n+1)),ln(e),k])}return P};
+const pareto=x=>x.map((v,i)=>[-ln((i+1)/(x.length+1)),ln(v),i+1]);
+const EX=D.map((x,j)=>excess(x,cum[j])),PA=D.map(pareto);
+const slope=(P,m)=>{const Q=P.filter(p=>p[2]<=m+1),z=Q.at(-1);return{s:slopeAt(Q.slice(0,-1),z[0],z[1]),x0:z[0],y0:z[1],Q}};
+const TH=D.map((x,j)=>{const o=[];for(let m=15;m<=x.length*.4;m++)o.push([m,slope(EX[j],m).s,slope(PA[j],m).s]);return o});
+let cache={};
+function bootstrap(){const j=S.ds,m=M(),key=[j,m,S.how,S.boot].join();if(cache.key==key)return cache.v;const r=rng(7),o=[],x=D[j],n=x.length,A=S.how?PA[j]:EX[j],Q=slope(A,m).Q.slice(0,-1);
+ for(let b=0;b<1000;b++){if(S.boot){const z=Float64Array.from({length:n},()=>x[r()*n|0]).sort().reverse(),t=z.slice(0,m+1);let P=[],s=0;for(let k=1;k<=m+1;k++){if(S.how)P.push([-ln(k/(n+1)),ln(t[k-1])]);else if(k>1){const e=s/(k-1)-t[k-1];if(e>1e-9)P.push([-ln(k/(n+1)),ln(e)])}s+=t[k-1]}const q=P.at(-1);o.push(slopeAt(P,q[0],q[1]))}
+  else{const P=Q.map(()=>Q[r()*Q.length|0]),q=P.reduce((a,p)=>p[2]>a[2]?p:a);o.push(slopeAt(P,q[0],q[1]))}}
+ o.sort((a,b)=>a-b);cache={key,v:o};return o}
+const lognormal=(j,x)=>{const y=D[j].map(ln),m=mean(y);return nsf((ln(x)-m)/Math.sqrt(variance(y)))};
+const fits={};
+function model(){const j=S.ds,m=M(),u=D[j][m],y=D[j].slice(0,m).map(v=>v-u);let xi,sg;if(S.final){const k=j+'/'+m;({xi,sg}=fits[k]??=gpdFit(y))}else{xi=slope(S.how?PA[j]:EX[j],m).s;sg=gpdSigma(y,xi)}
+ return{u,y,xi,sg,max:xi<0?u-sg/xi:Infinity,p:x=>x<=u?NaN:m/D[j].length*gpdSf(x-u,xi,sg)}}
+const small=p=>p<=0?'0':p<1e-7?'less than 1 in 10 million':'1 in '+int(1/p>1000?+(1/p).toPrecision(3):1/p);
+function draw(){const j=S.ds,x=D[j],n=x.length,m=M(),u=x[m],c=C[j],e=$('m');e.max=n*.4;e.value=m;$('mv').textContent=`${m} (above u = ${f(u)} ct)`;
+ const lo=-2.35,w1=(3.5-lo)/36,A=histo(x,0,32,32),B0=histo(x.map(ln),lo,3.5,36);
+ plot($('h'),{x:[0,32],y:[0,topOf(A)],xl:'Size (ct)',yl:'Number of stones',body:(X,Y,B)=>bars(A,0,1,X,Y,B,c)+vline(u,X,B),over:(X,Y,B)=>label(X(u)+6,B.t+10,'u'),pts:A.map((v,i)=>[i+.5,v,`${i} to ${i+1} ct: ${v} stones`])});
+ plot($('hl'),{x:[lo,3.5],y:[0,topOf(B0)],xl:'Size (ct), log scale',yl:'Number of stones',xt:[.1,.3,1,3,10,30].map(ln),txf:v=>+Math.exp(v).toFixed(1),body:(X,Y,B)=>bars(B0,lo,w1,X,Y,B,c)+vline(ln(u),X,B),over:(X,Y,B)=>label(X(ln(u))+6,B.t+10,'u')});
+ $('s1').textContent=`Dataset ${j+1}: ${int(n)} stones, mean ${f(mean(x))} ct, variance ${f(variance(x))} ct², largest stone ${f(x[0])} ct. You use the ${m} largest, ${pct(m/n)} of all stones.`;
+ // three quantile plots
+ const qplot=(id,P,xl,yl,L,yt)=>{const cutx=P.find(p=>p[2]>m)[0];plot($(id),{x:pad(P.map(p=>p[0]),.03),y:pad(P.map(p=>p[1])),xl,yl,yt:yt.map(ln),tyf:v=>+Math.exp(v).toFixed(2),pts:P.map(p=>[p[0],p[1],p[3]]),body:(X,Y,B)=>dots(P.filter(p=>p[2]>m),X,Y,'var(--mut)',4,.5)+dots(P.filter(p=>p[2]<=m),X,Y,c,6)+(L?path([[L.x0,L.y0],[P[0][0],L.y0+L.s*(P[0][0]-L.x0)]],X,Y,'var(--ink)',2.5):'')+vline(cutx,X,B),over:(X,Y,B)=>L?label(X(cutx)-6,B.t+12,`slope ${f(L.s)}`,'end'):''})};
+ const se=slope(EX[j],m),sp=slope(PA[j],m);
+ qplot('ql',x.map((v,i)=>[pn(1-(i+1)/(n+1)),ln(v),i+1,`${f(v)} ct`]),'Standard normal quantiles','Size (ct)',null,[.1,.3,1,3,10,30]);
+ qplot('qp',PA[j].map(p=>[...p,`${f(x[p[2]-1])} ct`]),'−log(i / (n + 1))','Size (ct)',sp,[.1,.3,1,3,10,30]);
+ qplot('qm',EX[j].map(p=>[...p,`Above ${f(x[p[2]-1])} ct: mean excess ${f(Math.exp(p[1]))} ct`]),'−log(k / (n + 1))','Mean excess (ct)',se,[.1,.2,.5,1,2,3,5,10,15]);
+ $('s2').textContent=`Slope of the mean excess plot: ξ = ${f(se.s)}. Slope of the Pareto plot: ξ = ${f(sp.s)}.`+(sp.s-se.s>.1?' The Pareto slope is larger because that plot is still curved here; the mean excess plot settles sooner.':'');
+ // threshold
+ const T=TH[j],ys=[-1,1.2];plot($('th'),{x:[10,n*.4+4],y:ys,xl:'Number of largest stones used',yl:'Estimate of ξ',pts:T.flatMap(t=>[[t[0],t[1],`${t[0]} stones, mean excess: ${f(t[1])}`],[t[0],t[2],`${t[0]} stones, Pareto: ${f(t[2])}`]]),body:(X,Y,B)=>path([[0,0],[n,0]],X,Y,'var(--ink)',1.5)+path(T.map(t=>[t[0],t[1]]),X,Y,'var(--a)')+path(T.map(t=>[t[0],t[2]]),X,Y,'var(--b)')+vline(m,X,B),over:(X,Y,B)=>label(X(m)+8,B.t+10,'your choice')});
+ // bootstrap
+ const b=bootstrap(),q=p=>quant(b,p),below=b.filter(v=>v<0).length/1000,r=[Math.min(-.6,q(.01)),Math.max(.8,q(.99))],BH=histo(b,r[0],r[1],50),bw=(r[1]-r[0])/50;
+ plot($('b'),{x:r,y:[0,topOf(BH)],xl:'Estimate of ξ',yl:'Bootstrap samples',body:(X,Y,B)=>bars(BH,r[0],bw,X,Y,B,c)+vline(0,X,B,'var(--ink)','0'),over:(X,Y,B)=>label(X(0)+6,B.t+10,'ξ = 0'),pts:BH.map((v,i)=>[r[0]+(i+.5)*bw,v,`${v} samples`])});
+ $('s4').textContent=`Median ${f(q(.5))}; 90% of the estimates lie between ${f(q(.05))} and ${f(q(.95))}. ${pct(below,0)} are below zero.`;
+ $('s4b').textContent=S.boot?'Here every bootstrap sample draws stones anew, and the whole quantile plot is made again. This includes the luck of finding, or missing, the largest stones.':'Here the points of the quantile plot are resampled and the line is fitted again. The points depend on each other, so this shows less uncertainty than there is. Compare with resampling the stones.';
+ // GPD
+ const G=model(),xm=Math.max(x[0]*1.05,u+5),k=16,gw=(xm-u)/k,H=histo(x.slice(0,m),u,xm,k).map(v=>v/m/gw),cv=Array.from({length:200},(_,i)=>{const t=u+(xm-u)*i/199;return[t,gpdPdf(t-u,G.xi,G.sg)]});
+ plot($('g'),{x:[u,xm],y:[0,Math.max(topOf(H),cv[0][1]*1.05)],xl:'Size (ct)',yl:'Probability density',body:(X,Y,B)=>bars(H,u,gw,X,Y,B,c)+path(cv,X,Y,'var(--ink)',3),pts:H.map((v,i)=>[u+(i+.5)*gw,v,`${f(u+i*gw,1)} to ${f(u+(i+1)*gw,1)} ct: ${Math.round(v*m*gw)} stones`])});
+ const inv=p=>Math.abs(G.xi)<1e-6?-G.sg*ln(p):G.sg/G.xi*(p**-G.xi-1),QG=x.slice(0,m).map((v,i)=>[u+inv((i+1)/(m+1)),v,`Data ${f(v)} ct, GPD ${f(u+inv((i+1)/(m+1)))} ct`]),R=[u-.5,Math.max(QG[0][0],x[0])*1.05];
+ plot($('gq'),{x:R,y:R,xl:'Quantiles of the fitted GPD (ct)',yl:'Stone size (ct)',pts:QG,body:(X,Y)=>path([[R[0],R[0]],[R[1],R[1]]],X,Y,'var(--mut)',2)+dots(QG,X,Y,c,7)});
+ $('s5').textContent=`ξ = ${f(G.xi)}, σ = ${f(G.sg)} ct. `+(G.xi<0?`Because ξ is negative there is an upper bound: ${f(G.max,1)} ct.`:'Because ξ is not negative there is no upper bound.');
+ // prediction
+ const sx=S.x;$('xv').textContent=sx;const p=G.p(sx),l=lognormal(j,sx),em=x.filter(v=>v>sx).length;
+ rows('t',[`Probability of a stone larger than ${sx} ct`,'Probability','One such stone in'],[['Fitted GPD',p<=0?'0':p<1e-7?'below 1e−7':f(p,7),p<=0?'none':small(p).replace('1 in ','')+' stones'],['Lognormal model for all stones',f(l,7),small(l).replace('1 in ','')+' stones'],['Counted in the sample',f(em/n,7),em?int(n/em)+' stones':'none seen']]);
+ $('s6').textContent=p<=0?`With these choices the model says a stone above ${sx} ct is impossible, because the upper bound is ${f(G.max,1)} ct. Would you bet the mine on that bound?`:p>l?`The GPD gives a chance ${f(p/l,p/l<10?1:0)} times that of the lognormal model. The lognormal model must also describe the many small stones; the GPD describes only the large ones.`:`Here the GPD gives a smaller chance than the lognormal model: the tail of this dataset is shorter than a lognormal model fitted to all stones suggests.`}
+seg('ds','ds',['Dataset 1','Dataset 2'],draw);$('m').addEventListener('input',e=>{S[S.ds?'m1':'m0']=+e.target.value;draw()});seg('how','how',['Mean excess plot','Pareto plot'],draw);seg('boot','boot',['Points of the plot','Stones'],draw);seg('final','final',['Slope of the plot','GPD fitting routine'],draw);range('x','x',draw);
+quiz([
+['The estimate of ξ is clearly negative. What does that say about the stones?',['The deposit has no large stones','There is an upper bound on the size','The data must be lognormal'],1,['The bound can still be far above the largest stone you found.','A GPD with negative ξ ends at u − σ/ξ. Larger stones have probability zero in this model.','A lognormal distribution has no upper bound; its ξ is zero.']],
+['Why not simply use all stones to estimate ξ?',['It takes too long to compute','The small stones follow another pattern and bias the estimate','It would make the estimate more variable'],1,['The computer does not mind.','You want to know how the largest stones behave. Small stones only blur that.','More stones reduce the variability. The price is bias.']],
+['You use only the 15 largest stones. What is the main problem?',['Bias','Variance: a few stones decide the estimate','The threshold becomes too low'],1,['Bias is the problem of a threshold that is too low.','Look at the left side of the threshold plot: the estimate jumps with every stone.','With fewer stones the threshold becomes higher.']],
+['Two reasonable thresholds give quite different probabilities for 40 ct. What should you report?',['The larger one, to be safe','The one that fits the histogram best','The range, with the choices that lead to it'],2,['For a mine investor, the larger one is not the safe one.','Both can fit the seen stones well and still differ far beyond them.','The spread is part of the result: it shows what the data can and cannot tell.']]]);
+start(draw);
+window.LAB={D,slope,EX,PA,bootstrap,model,lognormal,S,draw,gpdFit,gpdSigma};
+}</script></body></html>
